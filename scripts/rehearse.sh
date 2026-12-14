@@ -28,16 +28,24 @@ kube() { kubectl --kubeconfig "$state/kubeconfig" "$@"; }
 lab() { "$publisher" --state "$releases" "$@"; }
 
 cleanup() {
-  local result=$? image
+  local result=$? image available
   if [[ -f $state/cluster ]] && ! cluster down; then
     printf 'Cluster cleanup stopped. Retry down with workspace %s.\n' "$state" >&2
+    printf 'Rehearsal image tags: %s\n' "${images[*]}" >&2
     exit 1
   fi
-  for image in "${images[@]}"; do
-    if docker image inspect "$image" >/dev/null 2>&1; then
-      docker image rm "$image" >/dev/null || result=1
+  if ((${#images[@]})); then
+    if ! available=$(docker image ls --format '{{.Repository}}:{{.Tag}}'); then
+      printf 'Could not list Docker images. Keep %s and retry cleanup of: %s\n' "$state" "${images[*]}" >&2
+      exit 1
     fi
-  done
+    for image in "${images[@]}"; do
+      if grep -Fxq -- "$image" <<<"$available" && ! docker image rm "$image" >/dev/null; then
+        printf 'Keep %s and retry removing image %s.\n' "$state" "$image" >&2
+        exit 1
+      fi
+    done
+  fi
   if [[ -n $work && $work != / && -d $state ]]; then
     rm -rf -- "$work" || result=1
   fi

@@ -33,11 +33,14 @@ jobs:
           '
       - name: Rehearse approved publishing and recovery on k3d
         run: |
-          services="$RUNNER_TEMP/scoifa-services"
-          revision=$(cat integration/services-revision)
-          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
-          git init "$services"
-          git -C "$services" fetch --depth=1 https://github.com/scoifa/services.git "$revision"
-          git -C "$services" switch --detach FETCH_HEAD
-          test "$(git -C "$services" rev-parse HEAD)" = "$revision"
-          nix develop --no-update-lock-file --command bash scripts/rehearse.sh "$services"
+          for project in services scoifactl; do
+            checkout="$RUNNER_TEMP/scoifa-$project"
+            revision=$(cat "integration/$project-revision")
+            [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+            git init "$checkout"
+            git -C "$checkout" fetch --depth=1 "https://github.com/scoifa/$project.git" "$revision"
+            git -C "$checkout" switch --detach FETCH_HEAD
+            test "$(git -C "$checkout" rev-parse HEAD)" = "$revision"
+          done
+          cli=$(nix build "$RUNNER_TEMP/scoifa-scoifactl#scoifactl" --no-update-lock-file --no-link --print-out-paths)
+          SCOIFACTL="$cli/bin/scoifactl" nix develop --no-update-lock-file --command bash scripts/rehearse.sh "$RUNNER_TEMP/scoifa-services"
