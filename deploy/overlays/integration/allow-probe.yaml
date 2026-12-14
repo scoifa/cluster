@@ -1,0 +1,49 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-integration-probe
+  namespace: scoifa-system
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: status
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: scoifa-checks
+          podSelector:
+            matchLabels:
+              scoifa.dev/network-check: allowed
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-integration-probe
+  namespace: scoifa-hosting
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: project-site
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: scoifa-checks
+          podSelector:
+            matchLabels:
+              scoifa.dev/network-check: allowed
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: scoifa-system
+          podSelector:
+            matchLabels:
+              scoifa.dev/network-check: allowed
+      ports:
+        - protocol: TCP
+          port: 8080

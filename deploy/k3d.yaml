@@ -1,0 +1,22 @@
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: scoifa-dev
+servers: 1
+agents: 0
+image: docker.io/rancher/k3s:v1.37.3-k3s1@sha256:80bfd663457d6bab8f12c97a6023bd681ceca2a3e9de8279e995665a33a2b956
+kubeAPI:
+  host: '127.0.0.1'
+  hostIP: '127.0.0.1'
+options:
+  k3d:
+    wait: true
+    timeout: 180s
+    disableLoadbalancer: true
+  k3s:
+    extraArgs:
+      - arg: --disable=traefik,servicelb,local-storage
+        nodeFilters: ['server:*']
+  kubeconfig:
+    updateDefaultKubeconfig: false
+    switchCurrentContext: false

@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespaces.yaml
+  - status.yaml
+  - project-site.yaml
+  - isolation.yaml
+  - reader.yaml
+patches:
+  - path: workload-defaults.yaml
+    target:
+      kind: Deployment

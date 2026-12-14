@@ -1,0 +1,43 @@
+name: Cluster integration
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rehearse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+        with:
+          enable_kvm: false
+          set_as_trusted_user: false
+      - name: Check scripts, manifests, and pinned Linux shells
+        run: |
+          nix fmt
+          git diff --exit-code
+          nix flake check --all-systems --no-build --no-update-lock-file
+          nix develop --no-update-lock-file --command bash -euc '
+            shellcheck -x scripts/*.sh
+            kubectl kustomize deploy/overlays/local >/dev/null
+            kubectl kustomize deploy/overlays/integration >/dev/null
+          '
+      - name: Rehearse approved publishing and recovery on k3d
+        run: |
+          services="$RUNNER_TEMP/scoifa-services"
+          revision=$(cat integration/services-revision)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          git init "$services"
+          git -C "$services" fetch --depth=1 https://github.com/scoifa/services.git "$revision"
+          git -C "$services" switch --detach FETCH_HEAD
+          test "$(git -C "$services" rev-parse HEAD)" = "$revision"
+          nix develop --no-update-lock-file --command bash scripts/rehearse.sh "$services"
