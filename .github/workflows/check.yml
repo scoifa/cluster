@@ -45,8 +45,8 @@ jobs:
           cli=$(nix build "$RUNNER_TEMP/scoifa-scoifactl#scoifactl" --no-update-lock-file --no-link --print-out-paths)
           SCOIFACTL="$cli/bin/scoifactl" nix develop --no-update-lock-file --command bash scripts/rehearse.sh "$RUNNER_TEMP/scoifa-services"
 
-  reports:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    uses: scoifa/.github/.github/workflows/report.yml@f075da534eddbd2a613707e5104d6f4d999461cd
+  sonar:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.SONAR_CI_ENABLED == 'true'
+    uses: scoifa/.github/.github/workflows/sonar.yml@169d75e3d65fb8c169225e9b5c21d1c9cd3b7f03
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
