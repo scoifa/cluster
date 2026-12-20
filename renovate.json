@@ -1,6 +1,19 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended"
-  ]
+    "github>scoifa/.github:renovate-base"
+  ],
+  "enabledManagers": [
+    "github-actions",
+    "nix",
+    "kubernetes"
+  ],
+  "nix": {
+    "enabled": true
+  },
+  "kubernetes": {
+    "managerFilePatterns": [
+      "/^(deploy\\/.*\\.ya?ml)$/"
+    ]
+  }
 }
