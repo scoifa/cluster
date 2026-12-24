@@ -37,6 +37,44 @@
           };
         }
       );
+      checks = forLinux (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+          inherit (nixpkgs) lib;
+        in
+        {
+          shellcheck =
+            pkgs.runCommand "cluster-shellcheck"
+              {
+                src = lib.fileset.toSource {
+                  root = ./.;
+                  fileset = ./scripts;
+                };
+                nativeBuildInputs = [ pkgs.shellcheck ];
+              }
+              ''
+                cd "$src"
+                shellcheck -x scripts/*.sh
+                touch "$out"
+              '';
+          kustomize =
+            pkgs.runCommand "cluster-kustomize"
+              {
+                src = lib.fileset.toSource {
+                  root = ./.;
+                  fileset = ./deploy;
+                };
+                nativeBuildInputs = [ pkgs.kubectl ];
+              }
+              ''
+                cd "$src"
+                kubectl kustomize deploy/overlays/local >/dev/null
+                kubectl kustomize deploy/overlays/integration >/dev/null
+                touch "$out"
+              '';
+        }
+      );
       formatter = forLinux (system: nixpkgs.legacyPackages.${system}.nixfmt-tree);
     };
 }
